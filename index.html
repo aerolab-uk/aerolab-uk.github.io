@@ -1,1 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroLab — Engineering in motion</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot"></span>
+      <h1>AeroLab</h1>
+      <span class="tagline">Engineering in motion</span>
+    </div>
+    <nav class="nav-pills">
+      <button class="pill active">Wing Designer</button>
+      <button class="pill disabled" title="Coming in Step 5">F1 & Motorsport</button>
+      <button class="pill disabled" title="Coming in Step 5">Design Battles</button>
+    </nav>
+  </header>
 
+  <main class="workspace">
+    <!-- Left Panel: Controls -->
+    <section class="panel controls-panel">
+      <h2>Wing Controls</h2>
+      <p class="subtitle">Adjust the wing setup to see how it meets the oncoming air.</p>
+
+      <div class="control-group">
+        <label>Application Mode</label>
+        <div class="mode-toggle">
+          <button id="btn-f1" class="mode-btn active">F1 Car (Downforce)</button>
+          <button id="btn-aircraft" class="mode-btn">Aircraft (Lift)</button>
+        </div>
+        <small id="mode-hint" class="hint">Wing is inverted to push tyres into the track.</small>
+      </div>
+
+      <div class="control-group">
+        <div class="label-row">
+          <label for="aoa-slider">Wing Angle (Angle of Attack)</label>
+          <span id="aoa-value" class="value-badge">6°</span>
+        </div>
+        <input type="range" id="aoa-slider" min="-5" max="20" value="6" step="1" />
+        <div class="range-labels">
+          <span>-5° (Flat/Negative)</span>
+          <span>20° (Extreme)</span>
+        </div>
+      </div>
+
+      <div class="info-box">
+        <h3>Live Engineer Note</h3>
+        <p id="engineer-note">At 6°, the inverted wing cleanly deflects air upward, creating steady downforce with low drag.</p>
+      </div>
+    </section>
+
+    <!-- Right Panel: Visual Wind Tunnel -->
+    <section class="panel canvas-panel">
+      <div class="canvas-header">
+        <span>2D Cross-Section View</span>
+        <span class="model-tag">Simplified 2D Geometric Preview (Step 1)</span>
+      </div>
+      <canvas id="wingCanvas" width="800" height="420"></canvas>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
