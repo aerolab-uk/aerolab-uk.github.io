@@ -15,8 +15,8 @@
     </div>
     <nav class="nav-pills">
       <button class="pill active">Wing Designer</button>
-      <button class="pill disabled" title="Coming in Step 5">F1 & Motorsport</button>
-      <button class="pill disabled" title="Coming in Step 5">Design Battles</button>
+      <button class="pill disabled" title="Coming soon">F1 & Motorsport</button>
+      <button class="pill disabled" title="Coming soon">Design Battles</button>
     </nav>
   </header>
 
@@ -24,7 +24,7 @@
     <!-- Left Panel: Controls -->
     <section class="panel controls-panel">
       <h2>Wing Controls</h2>
-      <p class="subtitle">Adjust the wing setup to see how it meets the oncoming air.</p>
+      <p class="subtitle">Adjust the wing setup and airspeed to see how the airflow reacts.</p>
 
       <div class="control-group">
         <label>Application Mode</label>
@@ -43,7 +43,19 @@
         <input type="range" id="aoa-slider" min="-5" max="20" value="6" step="1" />
         <div class="range-labels">
           <span>-5° (Flat/Negative)</span>
-          <span>20° (Extreme)</span>
+          <span>20° (Stall Zone)</span>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="label-row">
+          <label for="speed-slider">Airflow Speed</label>
+          <span id="speed-value" class="value-badge">180 km/h</span>
+        </div>
+        <input type="range" id="speed-slider" min="60" max="350" value="180" step="10" />
+        <div class="range-labels">
+          <span>60 km/h (Slow Corner)</span>
+          <span>350 km/h (F1 Top Speed)</span>
         </div>
       </div>
 
@@ -56,10 +68,15 @@
     <!-- Right Panel: Visual Wind Tunnel -->
     <section class="panel canvas-panel">
       <div class="canvas-header">
-        <span>2D Cross-Section View</span>
-        <span class="model-tag">Simplified 2D Geometric Preview (Step 1)</span>
+        <span>2D Wind Tunnel Visualisation</span>
+        <span class="model-tag">Illustrative Flow Model (Not Full CFD)</span>
       </div>
-      <canvas id="wingCanvas" width="800" height="420"></canvas>
+      <canvas id="wingCanvas" width="800" height="440"></canvas>
+      <div class="legend">
+        <span><i class="dot green"></i> Lift / Downforce Vector</span>
+        <span><i class="dot amber"></i> Aerodynamic Drag Vector</span>
+        <span><i class="dot cyan"></i> Airflow Streamlines</span>
+      </div>
     </section>
   </main>
 
