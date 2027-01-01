@@ -1,19 +1,70 @@
 const canvas = document.getElementById("wingCanvas");
 const ctx = canvas.getContext("2d");
 
+// Controls
+const btnF1 = document.getElementById("btn-f1");
+const btnAircraft = document.getElementById("btn-aircraft");
+const modeHint = document.getElementById("mode-hint");
+const profileSelect = document.getElementById("profile-select");
 const aoaSlider = document.getElementById("aoa-slider");
 const aoaValue = document.getElementById("aoa-value");
 const speedSlider = document.getElementById("speed-slider");
 const speedValue = document.getElementById("speed-value");
+const areaSlider = document.getElementById("area-slider");
+const areaValue = document.getElementById("area-value");
 const engineerNote = document.getElementById("engineer-note");
-const btnF1 = document.getElementById("btn-f1");
-const btnAircraft = document.getElementById("btn-aircraft");
-const modeHint = document.getElementById("mode-hint");
 
-// App state
-let mode = "f1"; // "f1" or "aircraft"
+// Telemetry DOM
+const forceLabel = document.getElementById("force-label");
+const forceVal = document.getElementById("force-val");
+const forceEquiv = document.getElementById("force-equiv");
+const dragVal = document.getElementById("drag-val");
+const dragEquiv = document.getElementById("drag-equiv");
+const ldVal = document.getElementById("ld-val");
+const flowStatus = document.getElementById("flow-status");
+const coeffSub = document.getElementById("coeff-sub");
+
+// Math Drawer DOM
+const toggleMathBtn = document.getElementById("toggle-math");
+const mathDrawer = document.getElementById("math-drawer");
+const mathArrow = document.getElementById("math-arrow");
+const liveLiftMath = document.getElementById("live-lift-math");
+const liveDragMath = document.getElementById("live-drag-math");
+
+// Physics Constants & State
+const AIR_DENSITY = 1.225; // kg/m^3 at sea level
+const GRAVITY = 9.81; // m/s^2
+
+let mode = "f1";
+let profile = "cambered";
 let angleOfAttack = 6;
-let airspeedKmh = 180;
+let airspeedKmh = 200;
+let wingArea = 0.8;
+
+// Airfoil profile characteristics
+const profiles = {
+  symmetrical: {
+    zeroLiftAngle: 0,
+    baseCd: 0.018,
+    stallAngle: 15,
+    topCurve: -32,
+    bottomCurve: 32
+  },
+  cambered: {
+    zeroLiftAngle: -2.2,
+    baseCd: 0.025,
+    stallAngle: 15,
+    topCurve: -52,
+    bottomCurve: 14
+  },
+  "high-camber": {
+    zeroLiftAngle: -4.5,
+    baseCd: 0.042,
+    stallAngle: 14,
+    topCurve: -72,
+    bottomCurve: -8
+  }
+};
 
 // Streamline particles
 const numStreamlines = 11;
@@ -21,23 +72,23 @@ const particlesPerLine = 6;
 const particles = [];
 
 for (let row = 0; row < numStreamlines; row++) {
-  const baseY = 50 + (row / (numStreamlines - 1)) * (canvas.height - 100);
+  const baseY = 45 + (row / (numStreamlines - 1)) * (canvas.height - 90);
   for (let i = 0; i < particlesPerLine; i++) {
     particles.push({
       x: (i / particlesPerLine) * canvas.width + Math.random() * 40,
-      baseY: baseY,
-      row: row
+      baseY: baseY
     });
   }
 }
 
-// Mode toggles
+// Event Listeners
 btnF1.addEventListener("click", () => {
   mode = "f1";
   btnF1.classList.add("active");
   btnAircraft.classList.remove("active");
   modeHint.textContent = "Wing is inverted to push tyres into the track.";
-  updateEngineerNote();
+  forceLabel.textContent = "Downforce Generated";
+  updatePhysicsAndUI();
 });
 
 btnAircraft.addEventListener("click", () => {
@@ -45,36 +96,102 @@ btnAircraft.addEventListener("click", () => {
   btnAircraft.classList.add("active");
   btnF1.classList.remove("active");
   modeHint.textContent = "Wing is upright to lift the aircraft off the runway.";
-  updateEngineerNote();
+  forceLabel.textContent = "Lift Generated";
+  updatePhysicsAndUI();
 });
 
-// Slider listeners
+profileSelect.addEventListener("change", (e) => {
+  profile = e.target.value;
+  updatePhysicsAndUI();
+});
+
 aoaSlider.addEventListener("input", (e) => {
   angleOfAttack = Number(e.target.value);
   aoaValue.textContent = `${angleOfAttack}°`;
-  updateEngineerNote();
+  updatePhysicsAndUI();
 });
 
 speedSlider.addEventListener("input", (e) => {
   airspeedKmh = Number(e.target.value);
   speedValue.textContent = `${airspeedKmh} km/h`;
-  updateEngineerNote();
+  updatePhysicsAndUI();
 });
 
-// Plain-English live engineering insights
-function updateEngineerNote() {
-  const forceType = mode === "f1" ? "downforce" : "lift";
-  const direction = mode === "f1" ? "upward (upwash)" : "downward (downwash)";
+areaSlider.addEventListener("input", (e) => {
+  wingArea = Number(e.target.value);
+  areaValue.textContent = `${wingArea.toFixed(1)} m²`;
+  updatePhysicsAndUI();
+});
 
-  if (angleOfAttack <= 0) {
-    engineerNote.textContent = `At ${angleOfAttack}°, the wing barely bends the airflow—generating almost no ${forceType}.`;
-  } else if (angleOfAttack <= 12) {
-    engineerNote.textContent = `At ${airspeedKmh} km/h and ${angleOfAttack}°, the wing smoothly deflects air ${direction}. Newton's 3rd Law pushes the wing the opposite way!`;
-  } else if (angleOfAttack <= 15) {
-    engineerNote.textContent = `High angle (${angleOfAttack}°): Strong ${forceType}, but notice the amber drag arrow growing rapidly as the wing blocks more air.`;
-  } else {
-    engineerNote.textContent = `Stall Zone (${angleOfAttack}°): Airflow separates from the surface into turbulent eddies—causing a sharp drop in ${forceType} and huge drag.`;
+toggleMathBtn.addEventListener("click", () => {
+  const isHidden = mathDrawer.classList.toggle("hidden");
+  mathArrow.textContent = isHidden ? "▼" : "▲";
+});
+
+// Core Aerodynamic Calculations
+function calculateAerodynamics() {
+  const p = profiles[profile];
+  const velocityMs = airspeedKmh / 3.6;
+  const dynamicPressure = 0.5 * AIR_DENSITY * velocityMs * velocityMs;
+
+  const effectiveAoA = angleOfAttack - p.zeroLiftAngle;
+  let cl = effectiveAoA * 0.105;
+  const isStalled = angleOfAttack > p.stallAngle;
+
+  if (isStalled) {
+    const stallExcess = angleOfAttack - p.stallAngle;
+    cl = Math.max(0.2, cl * Math.pow(0.84, stallExcess));
   }
+
+  let cd = p.baseCd + 0.042 * cl * cl;
+  if (isStalled) {
+    cd += (angleOfAttack - p.stallAngle) * 0.045;
+  }
+
+  const liftForceN = dynamicPressure * cl * wingArea;
+  const dragForceN = dynamicPressure * cd * wingArea;
+  const liftKg = liftForceN / GRAVITY;
+  const dragKg = dragForceN / GRAVITY;
+  const ldRatio = cd > 0 ? liftForceN / dragForceN : 0;
+
+  return { velocityMs, cl, cd, liftForceN, dragForceN, liftKg, dragKg, ldRatio, isStalled };
+}
+
+// Update Telemetry Cards & Engineer Notes
+function updatePhysicsAndUI() {
+  const aero = calculateAerodynamics();
+  const forceWord = mode === "f1" ? "downforce" : "lift";
+  const directionWord = mode === "f1" ? "pushing down" : "lifting up";
+
+  forceVal.textContent = `${Math.round(aero.liftForceN).toLocaleString()} N`;
+  forceEquiv.textContent = `≈ ${Math.round(aero.liftKg).toLocaleString()} kg ${directionWord}`;
+
+  dragVal.textContent = `${Math.round(aero.dragForceN).toLocaleString()} N`;
+  dragEquiv.textContent = `≈ ${Math.round(aero.dragKg).toLocaleString()} kg wind resistance`;
+
+  ldVal.textContent = aero.ldRatio.toFixed(1);
+  coeffSub.textContent = `CL: ${aero.cl.toFixed(2)} | CD: ${aero.cd.toFixed(3)}`;
+
+  if (aero.isStalled) {
+    flowStatus.textContent = "Stalled!";
+    flowStatus.className = "metric-number red-text";
+  } else {
+    flowStatus.textContent = "Attached";
+    flowStatus.className = "metric-number green-text";
+  }
+
+  if (aero.isStalled) {
+    engineerNote.textContent = `Stall Warning (${angleOfAttack}°): The wing angle is too steep for this profile. Airflow separates into turbulence, dropping ${forceWord} to ${Math.round(aero.liftForceN)} N while drag spikes!`;
+  } else if (aero.liftForceN <= 20) {
+    engineerNote.textContent = `Almost zero ${forceWord} (${Math.round(aero.liftForceN)} N). Try increasing the wing angle or switching to a cambered profile to bend the airflow more.`;
+  } else if (aero.ldRatio >= 14) {
+    engineerNote.textContent = `High Efficiency Setup (L/D = ${aero.ldRatio.toFixed(1)}): Great balance! You are generating ${Math.round(aero.liftKg)} kg of ${forceWord} with minimal drag penalty.`;
+  } else {
+    engineerNote.textContent = `At ${airspeedKmh} km/h, your ${wingArea.toFixed(1)} m² wing generates ${Math.round(aero.liftForceN).toLocaleString()} N of ${forceWord} (like ${Math.round(aero.liftKg)} kg of weight) at the cost of ${Math.round(aero.dragForceN)} N of drag.`;
+  }
+
+  liveLiftMath.textContent = `0.5 × 1.225 × ${aero.velocityMs.toFixed(1)}² × ${aero.cl.toFixed(2)} × ${wingArea.toFixed(1)} = ${Math.round(aero.liftForceN).toLocaleString()} N`;
+  liveDragMath.textContent = `0.5 × 1.225 × ${aero.velocityMs.toFixed(1)}² × ${aero.cd.toFixed(3)} × ${wingArea.toFixed(1)} = ${Math.round(aero.dragForceN).toLocaleString()} N`;
 }
 
 // Background grid
@@ -98,7 +215,7 @@ function drawGrid() {
 
   ctx.fillStyle = "#94a3b8";
   ctx.font = "13px sans-serif";
-  ctx.fillText(`Wind Speed: ${airspeedKmh} km/h  →`, 20, 28);
+  ctx.fillText(`Wind Speed: ${airspeedKmh} km/h (${(airspeedKmh / 3.6).toFixed(1)} m/s)  →`, 20, 28);
 }
 
 // Calculate deflected Y position for airflow around the wing
@@ -107,29 +224,24 @@ function getDeflectedY(x, baseY, time) {
   const centerY = canvas.height / 2;
   const dx = x - centerX;
   const dy = baseY - centerY;
+  const p = profiles[profile];
 
-  // Direction sign: F1 pushes air UP (-1), Aircraft pushes air DOWN (+1)
   const dir = mode === "f1" ? -1 : 1;
-  const effectiveAngle = Math.max(-5, Math.min(angleOfAttack, 16));
-
-  // Proximity to wing vertically
+  const effectiveAngle = Math.max(-5, Math.min(angleOfAttack - p.zeroLiftAngle * 0.5, 16));
   const vertFactor = Math.exp(-(dy * dy) / (110 * 110));
 
-  // Smooth curve around the wing body
   const arch = Math.exp(-(dx * dx) / (160 * 160)) * 22 * vertFactor;
   const pushAround = dy >= 0 ? arch * 0.6 : -arch * 0.6;
 
-  // Wake deflection behind the wing (Newton's 3rd law)
   let wakeDeflection = 0;
   if (dx > -100) {
     const progress = Math.min(1, (dx + 100) / 260);
-    wakeDeflection = dir * effectiveAngle * 2.4 * progress * vertFactor;
+    wakeDeflection = dir * effectiveAngle * 2.3 * progress * vertFactor;
   }
 
-  // Add turbulent wobble in the wake if stalled (> 15 deg)
   let turbulence = 0;
-  if (angleOfAttack > 15 && dx > 20 && vertFactor > 0.25) {
-    turbulence = Math.sin(x * 0.08 - time * 12 + baseY) * (angleOfAttack - 14) * 3.2 * vertFactor;
+  if (angleOfAttack > p.stallAngle && dx > 20 && vertFactor > 0.25) {
+    turbulence = Math.sin(x * 0.08 - time * 12 + baseY) * (angleOfAttack - p.stallAngle + 1) * 3.4 * vertFactor;
   }
 
   return baseY + pushAround + wakeDeflection + turbulence;
@@ -138,19 +250,19 @@ function getDeflectedY(x, baseY, time) {
 // Draw animated streamlines
 function drawAirflow(time) {
   const speedPx = (airspeedKmh / 60) * 3.5;
+  const p = profiles[profile];
 
-  particles.forEach((p) => {
-    p.x += speedPx;
-    if (p.x > canvas.width + 60) {
-      p.x = -60;
+  particles.forEach((pt) => {
+    pt.x += speedPx;
+    if (pt.x > canvas.width + 60) {
+      pt.x = -60;
     }
 
-    // Draw a glowing streak segment for each particle
     const streakLength = 38 + (airspeedKmh / 350) * 35;
     ctx.beginPath();
     for (let s = 0; s <= streakLength; s += 6) {
-      const sampleX = p.x - s;
-      const sampleY = getDeflectedY(sampleX, p.baseY, time);
+      const sampleX = pt.x - s;
+      const sampleY = getDeflectedY(sampleX, pt.baseY, time);
       if (s === 0) {
         ctx.moveTo(sampleX, sampleY);
       } else {
@@ -158,18 +270,19 @@ function drawAirflow(time) {
       }
     }
 
-    const isStalledWake = angleOfAttack > 15 && p.x > canvas.width / 2 + 20 && Math.abs(p.baseY - canvas.height / 2) < 90;
-    ctx.strokeStyle = isStalledWake ? "rgba(255, 82, 82, 0.7)" : "rgba(56, 189, 248, 0.65)";
+    const isStalledWake = angleOfAttack > p.stallAngle && pt.x > canvas.width / 2 + 20 && Math.abs(pt.baseY - canvas.height / 2) < 90;
+    ctx.strokeStyle = isStalledWake ? "rgba(255, 82, 82, 0.75)" : "rgba(56, 189, 248, 0.65)";
     ctx.lineWidth = 2;
     ctx.stroke();
   });
 }
 
-// Draw the airfoil cross-section
+// Draw the selected airfoil shape
 function drawAirfoil() {
   const centerX = canvas.width / 2;
   const centerY = canvas.height / 2;
-  const chord = 300;
+  const chord = 240 + wingArea * 65;
+  const p = profiles[profile];
 
   ctx.save();
   ctx.translate(centerX, centerY);
@@ -181,20 +294,20 @@ function drawAirfoil() {
 
   ctx.beginPath();
   ctx.moveTo(-chord / 2, 0);
-  ctx.bezierCurveTo(-chord / 4, -52, chord / 6, -42, chord / 2, 0);
-  ctx.bezierCurveTo(chord / 6, 12, -chord / 4, 15, -chord / 2, 0);
+  ctx.bezierCurveTo(-chord / 4, p.topCurve, chord / 6, p.topCurve * 0.8, chord / 2, 0);
+  ctx.bezierCurveTo(chord / 6, p.bottomCurve, -chord / 4, p.bottomCurve, -chord / 2, 0);
   ctx.closePath();
 
   ctx.fillStyle = "#1e293b";
   ctx.fill();
   ctx.lineWidth = 3;
-  ctx.strokeStyle = angleOfAttack > 15 ? "#ff5252" : "#00e676";
+  ctx.strokeStyle = angleOfAttack > p.stallAngle ? "#ff5252" : "#00e676";
   ctx.stroke();
 
   ctx.restore();
 }
 
-// Helper to draw an arrow with a label
+// Helper to draw force vector arrows
 function drawArrow(fromX, fromY, toX, toY, color, label) {
   const headLength = 10;
   const angle = Math.atan2(toY - fromY, toX - fromX);
@@ -223,36 +336,23 @@ function drawArrow(fromX, fromY, toX, toY, color, label) {
 function drawForceVectors() {
   const centerX = canvas.width / 2;
   const centerY = canvas.height / 2;
+  const aero = calculateAerodynamics();
 
-  // Approximate relative scaling for visual arrows (v^2 relationship)
-  const speedFactor = Math.pow(airspeedKmh / 200, 2);
-  let liftCoeff = Math.max(0, (angleOfAttack + 2) * 0.11);
-  if (angleOfAttack > 15) {
-    liftCoeff *= 0.55; // Stall drop-off
-  }
+  const verticalLength = Math.min(150, Math.sqrt(Math.max(0, aero.liftForceN)) * 1.6);
+  const dragLength = Math.min(180, Math.sqrt(Math.max(0, aero.dragForceN)) * 2.5);
 
-  let dragCoeff = 0.03 + Math.pow(Math.max(0, angleOfAttack), 2) * 0.0018;
-  if (angleOfAttack > 15) {
-    dragCoeff += (angleOfAttack - 15) * 0.04; // Huge stall drag spike
-  }
-
-  const verticalLength = Math.min(155, liftCoeff * speedFactor * 55);
-  const dragLength = Math.min(180, dragCoeff * speedFactor * 160);
-
-  // Lift (up) or Downforce (down)
-  if (verticalLength > 8) {
+  if (verticalLength > 10) {
     const endY = mode === "f1" ? centerY + verticalLength : centerY - verticalLength;
-    const label = mode === "f1" ? "DOWNFORCE" : "LIFT";
+    const label = mode === "f1" ? `DOWNFORCE (${Math.round(aero.liftForceN)} N)` : `LIFT (${Math.round(aero.liftForceN)} N)`;
     drawArrow(centerX, centerY, centerX, endY, "#00e676", label);
   }
 
-  // Drag (always pushes backward/right)
-  if (dragLength > 8) {
-    drawArrow(centerX, centerY, centerX + dragLength, centerY, "#ffab40", "DRAG");
+  if (dragLength > 10) {
+    drawArrow(centerX, centerY, centerX + dragLength, centerY, "#ffab40", `DRAG (${Math.round(aero.dragForceN)} N)`);
   }
 }
 
-// Main animation loop
+// Animation Loop
 function animate(timestamp) {
   const time = timestamp * 0.001;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -266,5 +366,5 @@ function animate(timestamp) {
 }
 
 // Initialize
-updateEngineerNote();
+updatePhysicsAndUI();
 requestAnimationFrame(animate);
