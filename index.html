@@ -241,6 +241,97 @@
       </div>
     </section>
   </main>
+  
+  <!-- ==================== VIEW 3: DESIGN BATTLES ==================== -->
+  <main id="view-battles" class="workspace hidden">
+    <section class="panel controls-panel">
+      <h2>Design Battles</h2>
+      <p class="subtitle">Compare two F1 wing setups head-to-head at the exact same wind speed.</p>
+
+      <div class="control-group">
+        <label>Quick Track Scenarios</label>
+        <div class="mode-toggle">
+          <button id="preset-monza-monaco" class="exp-btn">Monza vs Monaco</button>
+          <button id="preset-stall-test" class="exp-btn">Efficient vs Stalled</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="label-row">
+          <label for="battle-speed">Shared Wind Tunnel Speed</label>
+          <span id="battle-speed-val" class="value-badge">250 km/h</span>
+        </div>
+        <input type="range" id="battle-speed" min="100" max="340" value="250" step="10" />
+      </div>
+
+      <!-- Wing A Setup -->
+      <div class="battle-setup-box">
+        <h3 class="green-text">Wing A (Baseline Setup)</h3>
+        <select id="wingA-profile" class="dropdown" style="margin-bottom: 0.6rem;">
+          <option value="symmetrical" selected>Symmetrical (Low Drag)</option>
+          <option value="cambered">Standard Cambered</option>
+          <option value="high-camber">High-Downforce Race</option>
+        </select>
+        <div class="label-row">
+          <label for="wingA-aoa">Angle of Attack</label>
+          <span id="wingA-aoa-val" class="value-badge">4°</span>
+        </div>
+        <input type="range" id="wingA-aoa" min="0" max="20" value="4" step="1" />
+      </div>
+
+      <!-- Wing B Setup -->
+      <div class="battle-setup-box">
+        <h3 class="cyan-text">Wing B (Challenger Setup)</h3>
+        <select id="wingB-profile" class="dropdown" style="margin-bottom: 0.6rem;">
+          <option value="symmetrical">Symmetrical (Low Drag)</option>
+          <option value="cambered">Standard Cambered</option>
+          <option value="high-camber" selected>High-Downforce Race</option>
+        </select>
+        <div class="label-row">
+          <label for="wingB-aoa">Angle of Attack</label>
+          <span id="wingB-aoa-val" class="value-badge">11°</span>
+        </div>
+        <input type="range" id="wingB-aoa" min="0" max="20" value="11" step="1" />
+      </div>
+
+      <div class="info-box">
+        <h3>Chief Engineer Verdict</h3>
+        <p id="battle-verdict">Comparing setups...</p>
+      </div>
+    </section>
+
+    <section class="panel canvas-panel">
+      <div class="canvas-header">
+        <span>Split Wind Tunnel: Wing A vs. Wing B (0.8 m² Each)</span>
+        <span class="model-tag">Controlled Fair-Test Comparison</span>
+      </div>
+
+      <canvas id="battleCanvas" width="800" height="360"></canvas>
+
+      <div class="telemetry-grid">
+        <div class="metric-card">
+          <span class="metric-title">Wing A Downforce</span>
+          <strong id="b-a-df" class="metric-number green-text">0 N</strong>
+          <small id="b-a-kg" class="metric-sub">≈ 0 kg grip</small>
+        </div>
+        <div class="metric-card">
+          <span class="metric-title">Wing A Drag & L/D</span>
+          <strong id="b-a-drag" class="metric-number amber-text">0 N</strong>
+          <small id="b-a-ld" class="metric-sub">Efficiency: 0.0</small>
+        </div>
+        <div class="metric-card">
+          <span class="metric-title">Wing B Downforce</span>
+          <strong id="b-b-df" class="metric-number cyan-text">0 N</strong>
+          <small id="b-b-kg" class="metric-sub">≈ 0 kg grip</small>
+        </div>
+        <div class="metric-card">
+          <span class="metric-title">Wing B Drag & L/D</span>
+          <strong id="b-b-drag" class="metric-number amber-text">0 N</strong>
+          <small id="b-b-ld" class="metric-sub">Efficiency: 0.0</small>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <script src="app.js"></script>
 </body>
