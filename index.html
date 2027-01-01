@@ -8,19 +8,65 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">
+    <div id="brand-home" class="brand">
       <span class="logo-dot"></span>
       <h1>AeroLab</h1>
       <span class="tagline">Engineering in motion</span>
     </div>
     <nav class="nav-pills">
-      <button id="tab-wing" class="pill active">Wing Designer</button>
+      <button id="tab-home" class="pill active">Home</button>
+      <button id="tab-wing" class="pill">Wing Designer</button>
       <button id="tab-f1" class="pill">F1 & Motorsport</button>
       <button id="tab-battles" class="pill">Design Battles</button>
     </nav>
   </header>
 
-  <main id="view-wing" class="workspace">
+  <!-- ==================== VIEW 0: HOME SCREEN ==================== -->
+  <main id="view-home" class="home-container">
+    <section class="hero-banner">
+      <div class="hero-kicker">AERODYNAMICS & MOTORSPORT ENGINEERING SUITE</div>
+      <h2>Explore. Design. Engineer.</h2>
+      <p>
+        Test real aerodynamic forces in an interactive wind tunnel. Build custom F1 and aircraft wings, inspect Venturi ground-effect pressure maps, and race setups head-to-head—powered by real physics made easy to understand.
+      </p>
+      <div class="hero-actions">
+        <button id="hero-btn-wing" class="primary-cta">Launch Wing Designer</button>
+        <button id="hero-btn-f1" class="secondary-cta">Explore F1 Aero Lab</button>
+      </div>
+    </section>
+
+    <section class="home-grid">
+      <div class="feature-card">
+        <div>
+          <div class="card-tag">01 / Design Lab</div>
+          <h3>Wing Designer</h3>
+          <p>Shape your own airfoil cross-section, adjust angle of attack and speed, and watch real-time lift, downforce, and stall physics unfold.</p>
+        </div>
+        <button id="card-btn-wing" class="card-launch-btn">Open Wing Designer →</button>
+      </div>
+
+      <div class="feature-card">
+        <div>
+          <div class="card-tag">02 / Motorsport & F1</div>
+          <h3>Vehicle Aero Explorer</h3>
+          <p>Compare an F1 ground-effect car, GT3 racer, and road sedan. Adjust ride height to test Venturi suction or open the DRS flap on straights.</p>
+        </div>
+        <button id="card-btn-f1" class="card-launch-btn">Open F1 Aero Lab →</button>
+      </div>
+
+      <div class="feature-card">
+        <div>
+          <div class="card-tag">03 / Simulation Battles</div>
+          <h3>Design Battles</h3>
+          <p>Pit two wing configurations head-to-head at the same wind speed—comparing Monza low-drag trim against Monaco high-downforce setups.</p>
+        </div>
+        <button id="card-btn-battles" class="card-launch-btn">Open Design Battles →</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== VIEW 1: WING DESIGNER ==================== -->
+  <main id="view-wing" class="workspace hidden">
     <section class="panel controls-panel">
       <h2>Wing Controls</h2>
       <p class="subtitle">Customise the wing shape, size, angle, and speed to test real aerodynamic trade-offs.</p>
@@ -148,6 +194,7 @@
     </section>
   </main>
 
+  <!-- ==================== VIEW 2: F1 & MOTORSPORT ==================== -->
   <main id="view-f1" class="workspace hidden">
     <section class="panel controls-panel">
       <h2>Vehicle Aero Explorer</h2>
@@ -203,7 +250,7 @@
       </div>
     </section>
 
-    <section class="panel canvas-panel">
+        <section class="panel canvas-panel">
       <div class="canvas-header">
         <span>Side-Profile Pressure & Streamline Lab</span>
         <span class="model-tag">Conceptual 2D Aero & Pressure Model (Illustrative)</span>
@@ -241,7 +288,7 @@
       </div>
     </section>
   </main>
-  
+
   <!-- ==================== VIEW 3: DESIGN BATTLES ==================== -->
   <main id="view-battles" class="workspace hidden">
     <section class="panel controls-panel">
@@ -264,7 +311,6 @@
         <input type="range" id="battle-speed" min="100" max="340" value="250" step="10" />
       </div>
 
-      <!-- Wing A Setup -->
       <div class="battle-setup-box">
         <h3 class="green-text">Wing A (Baseline Setup)</h3>
         <select id="wingA-profile" class="dropdown" style="margin-bottom: 0.6rem;">
@@ -279,7 +325,6 @@
         <input type="range" id="wingA-aoa" min="0" max="20" value="4" step="1" />
       </div>
 
-      <!-- Wing B Setup -->
       <div class="battle-setup-box">
         <h3 class="cyan-text">Wing B (Challenger Setup)</h3>
         <select id="wingB-profile" class="dropdown" style="margin-bottom: 0.6rem;">
