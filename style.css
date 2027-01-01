@@ -5,6 +5,7 @@
   --accent-green: #00e676;
   --accent-green-dim: rgba(0, 230, 118, 0.15);
   --accent-amber: #ffab40;
+  --accent-red: #ff5252;
   --accent-cyan: #38bdf8;
   --text-main: #f1f5f9;
   --text-muted: #94a3b8;
@@ -111,19 +112,35 @@ body {
 .subtitle {
   color: var(--text-muted);
   font-size: 0.85rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.25rem;
   line-height: 1.4;
 }
 
 .control-group {
-  margin-bottom: 1.4rem;
+  margin-bottom: 1.25rem;
 }
 
 .control-group label {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.83rem;
   font-weight: 600;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.dropdown {
+  width: 100%;
+  background: var(--bg-dark);
+  color: var(--text-main);
+  border: 1px solid var(--panel-border);
+  padding: 0.6rem;
+  border-radius: 6px;
+  font-size: 0.83rem;
+  cursor: pointer;
+}
+
+.dropdown:focus {
+  outline: none;
+  border-color: var(--accent-green);
 }
 
 .mode-toggle {
@@ -136,7 +153,7 @@ body {
   background: var(--bg-dark);
   border: 1px solid var(--panel-border);
   color: var(--text-muted);
-  padding: 0.6rem;
+  padding: 0.55rem;
   border-radius: 6px;
   font-size: 0.8rem;
   cursor: pointer;
@@ -153,8 +170,8 @@ body {
 .hint {
   display: block;
   color: var(--text-muted);
-  font-size: 0.78rem;
-  margin-top: 0.45rem;
+  font-size: 0.76rem;
+  margin-top: 0.4rem;
 }
 
 .label-row {
@@ -166,10 +183,10 @@ body {
 .value-badge {
   background: var(--accent-green-dim);
   color: var(--accent-green);
-  padding: 0.2rem 0.55rem;
+  padding: 0.18rem 0.5rem;
   border-radius: 4px;
   font-weight: 700;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
 }
 
 input[type="range"] {
@@ -181,26 +198,26 @@ input[type="range"] {
 .range-labels {
   display: flex;
   justify-content: space-between;
-  font-size: 0.75rem;
+  font-size: 0.73rem;
   color: var(--text-muted);
-  margin-top: 0.25rem;
+  margin-top: 0.2rem;
 }
 
 .info-box {
   background: var(--bg-dark);
   border-left: 3px solid var(--accent-green);
-  padding: 1rem;
+  padding: 0.9rem;
   border-radius: 6px;
 }
 
 .info-box h3 {
-  font-size: 0.85rem;
+  font-size: 0.83rem;
   color: var(--accent-green);
-  margin-bottom: 0.4rem;
+  margin-bottom: 0.35rem;
 }
 
 .info-box p {
-  font-size: 0.85rem;
+  font-size: 0.83rem;
   color: var(--text-main);
   line-height: 1.45;
 }
@@ -209,9 +226,11 @@ input[type="range"] {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 0.85rem;
+  margin-bottom: 0.75rem;
   font-size: 0.85rem;
   color: var(--text-muted);
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .model-tag {
@@ -234,7 +253,7 @@ canvas {
 .legend {
   display: flex;
   gap: 1.5rem;
-  margin-top: 0.85rem;
+  margin-top: 0.75rem;
   font-size: 0.8rem;
   color: var(--text-muted);
   flex-wrap: wrap;
@@ -252,8 +271,133 @@ canvas {
 .dot.amber { background-color: var(--accent-amber); }
 .dot.cyan { background-color: var(--accent-cyan); }
 
-@media (max-width: 850px) {
+/* Telemetry Grid */
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.85rem;
+  margin-top: 1.25rem;
+}
+
+.metric-card {
+  background: var(--bg-dark);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.metric-title {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.metric-number {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.green-text { color: var(--accent-green); }
+.amber-text { color: var(--accent-amber); }
+.red-text { color: var(--accent-red); }
+
+.metric-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* Math Drawer */
+.math-section {
+  margin-top: 1rem;
+}
+
+.math-toggle-btn {
+  width: 100%;
+  background: var(--bg-dark);
+  border: 1px solid var(--panel-border);
+  color: var(--text-main);
+  padding: 0.7rem 1rem;
+  border-radius: 8px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.math-toggle-btn:hover {
+  border-color: var(--accent-green);
+}
+
+.math-drawer {
+  background: var(--bg-dark);
+  border: 1px solid var(--panel-border);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  padding: 1rem;
+}
+
+.math-drawer.hidden {
+  display: none;
+}
+
+.formula-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.formula-box {
+  background: var(--panel-bg);
+  padding: 0.85rem;
+  border-radius: 6px;
+  border: 1px solid var(--panel-border);
+}
+
+.formula-box h4 {
+  font-size: 0.8rem;
+  color: var(--accent-green);
+  margin-bottom: 0.35rem;
+}
+
+.equation {
+  display: block;
+  font-family: monospace;
+  font-size: 0.9rem;
+  color: var(--text-main);
+  margin-bottom: 0.4rem;
+}
+
+.live-calc {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.model-honesty {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  line-height: 1.45;
+  border-top: 1px solid var(--panel-border);
+  padding-top: 0.75rem;
+}
+
+@media (max-width: 950px) {
   .workspace {
+    grid-template-columns: 1fr;
+  }
+  .telemetry-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .formula-grid {
     grid-template-columns: 1fr;
   }
 }
