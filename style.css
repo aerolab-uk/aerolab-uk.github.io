@@ -445,3 +445,21 @@ canvas {
 .exp-btn:hover {
   border-color: var(--accent-cyan);
 }
+
+/* Step 5 Additions: Design Battles Setup Cards */
+.cyan-text {
+  color: var(--accent-cyan);
+}
+
+.battle-setup-box {
+  background: var(--bg-dark);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  padding: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.battle-setup-box h3 {
+  font-size: 0.85rem;
+  margin-bottom: 0.5rem;
+}
