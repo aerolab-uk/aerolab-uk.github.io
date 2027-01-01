@@ -1,27 +1,28 @@
 // ==================== NAVIGATION TABS ====================
 const tabWing = document.getElementById("tab-wing");
 const tabF1 = document.getElementById("tab-f1");
+const tabBattles = document.getElementById("tab-battles");
 const viewWing = document.getElementById("view-wing");
 const viewF1 = document.getElementById("view-f1");
+const viewBattles = document.getElementById("view-battles");
 
 let activeTab = "wing";
 
-tabWing.addEventListener("click", () => {
-  activeTab = "wing";
-  tabWing.classList.add("active");
-  tabF1.classList.remove("active");
-  viewWing.classList.remove("hidden");
-  viewF1.classList.add("hidden");
-});
+function switchTab(target) {
+  activeTab = target;
+  tabWing.classList.toggle("active", target === "wing");
+  tabF1.classList.toggle("active", target === "f1");
+  tabBattles.classList.toggle("active", target === "battles");
+  viewWing.classList.toggle("hidden", target !== "wing");
+  viewF1.classList.toggle("hidden", target !== "f1");
+  viewBattles.classList.toggle("hidden", target !== "battles");
+  if (target === "f1") updateCarPhysicsAndUI();
+  if (target === "battles") updateBattlePhysicsAndUI();
+}
 
-tabF1.addEventListener("click", () => {
-  activeTab = "f1";
-  tabF1.classList.add("active");
-  tabWing.classList.remove("active");
-  viewF1.classList.remove("hidden");
-  viewWing.classList.add("hidden");
-  updateCarPhysicsAndUI();
-});
+tabWing.addEventListener("click", () => switchTab("wing"));
+tabF1.addEventListener("click", () => switchTab("f1"));
+tabBattles.addEventListener("click", () => switchTab("battles"));
 
 // ==================== WING DESIGNER STATE & DOM ====================
 const canvas = document.getElementById("wingCanvas");
@@ -503,17 +504,199 @@ function drawCarScene(time) {
   });
 }
 
+// ==================== DESIGN BATTLES: HEAD-TO-HEAD ====================
+const battleCanvas = document.getElementById("battleCanvas");
+const bCtx = battleCanvas.getContext("2d");
+
+const battleSpeedSlider = document.getElementById("battle-speed");
+const battleSpeedVal = document.getElementById("battle-speed-val");
+const wingAProfile = document.getElementById("wingA-profile");
+const wingAAoa = document.getElementById("wingA-aoa");
+const wingAAoaVal = document.getElementById("wingA-aoa-val");
+const wingBProfile = document.getElementById("wingB-profile");
+const wingBAoa = document.getElementById("wingB-aoa");
+const wingBAoaVal = document.getElementById("wingB-aoa-val");
+const battleVerdict = document.getElementById("battle-verdict");
+
+const bADf = document.getElementById("b-a-df");
+const bAKg = document.getElementById("b-a-kg");
+const bADrag = document.getElementById("b-a-drag");
+const bALd = document.getElementById("b-a-ld");
+const bBDf = document.getElementById("b-b-df");
+const bBKg = document.getElementById("b-b-kg");
+const bBDrag = document.getElementById("b-b-drag");
+const bBLd = document.getElementById("b-b-ld");
+
+let battleSpeed = 250;
+let setupA = { profile: "symmetrical", aoa: 4 };
+let setupB = { profile: "high-camber", aoa: 11 };
+
+const battleParticles = [];
+for (let r = 0; r < 8; r++) {
+  const by = 45 + (r / 7) * (battleCanvas.height - 90);
+  for (let i = 0; i < 6; i++) {
+    battleParticles.push({ x: (i / 6) * battleCanvas.width + Math.random() * 40, baseY: by });
+  }
+}
+
+document.getElementById("preset-monza-monaco").addEventListener("click", () => {
+  setupA = { profile: "symmetrical", aoa: 3 };
+  setupB = { profile: "high-camber", aoa: 13 };
+  syncBattleControls();
+});
+
+document.getElementById("preset-stall-test").addEventListener("click", () => {
+  setupA = { profile: "cambered", aoa: 8 };
+  setupB = { profile: "high-camber", aoa: 18 };
+  syncBattleControls();
+});
+
+function syncBattleControls() {
+  wingAProfile.value = setupA.profile;
+  wingAAoa.value = setupA.aoa;
+  wingAAoaVal.textContent = `${setupA.aoa}°`;
+  wingBProfile.value = setupB.profile;
+  wingBAoa.value = setupB.aoa;
+  wingBAoaVal.textContent = `${setupB.aoa}°`;
+  updateBattlePhysicsAndUI();
+}
+
+battleSpeedSlider.addEventListener("input", (e) => {
+  battleSpeed = Number(e.target.value);
+  battleSpeedVal.textContent = `${battleSpeed} km/h`;
+  updateBattlePhysicsAndUI();
+});
+
+wingAProfile.addEventListener("change", (e) => { setupA.profile = e.target.value; updateBattlePhysicsAndUI(); });
+wingAAoa.addEventListener("input", (e) => { setupA.aoa = Number(e.target.value); wingAAoaVal.textContent = `${setupA.aoa}°`; updateBattlePhysicsAndUI(); });
+wingBProfile.addEventListener("change", (e) => { setupB.profile = e.target.value; updateBattlePhysicsAndUI(); });
+wingBAoa.addEventListener("input", (e) => { setupB.aoa = Number(e.target.value); wingBAoaVal.textContent = `${setupB.aoa}°`; updateBattlePhysicsAndUI(); });
+
+function computeSingleWing(setup) {
+  const p = profiles[setup.profile];
+  const vMs = battleSpeed / 3.6;
+  const q = 0.5 * AIR_DENSITY * vMs * vMs;
+  const area = 0.8;
+  let cl = (setup.aoa - p.zeroLiftAngle) * 0.105;
+  const stalled = setup.aoa > p.stallAngle;
+  if (stalled) cl = Math.max(0.2, cl * Math.pow(0.84, setup.aoa - p.stallAngle));
+  let cd = p.baseCd + 0.042 * cl * cl + (stalled ? (setup.aoa - p.stallAngle) * 0.045 : 0);
+  const df = q * cl * area;
+  const drag = q * cd * area;
+  return { df, drag, kg: df / GRAVITY, ld: df / drag, stalled };
+}
+
+function updateBattlePhysicsAndUI() {
+  const resA = computeSingleWing(setupA);
+  const resB = computeSingleWing(setupB);
+
+  bADf.textContent = `${Math.round(resA.df).toLocaleString()} N`;
+  bAKg.textContent = `≈ ${Math.round(resA.kg)} kg grip${resA.stalled ? " (STALLED)" : ""}`;
+  bADrag.textContent = `${Math.round(resA.drag).toLocaleString()} N`;
+  bALd.textContent = `Efficiency (L/D): ${resA.ld.toFixed(1)}`;
+
+  bBDf.textContent = `${Math.round(resB.df).toLocaleString()} N`;
+  bBKg.textContent = `≈ ${Math.round(resB.kg)} kg grip${resB.stalled ? " (STALLED)" : ""}`;
+  bBDrag.textContent = `${Math.round(resB.drag).toLocaleString()} N`;
+  bBLd.textContent = `Efficiency (L/D): ${resB.ld.toFixed(1)}`;
+
+  if (resA.stalled && !resB.stalled) {
+    battleVerdict.textContent = `Wing B wins! Wing A is stalled at ${setupA.aoa}°, losing grip while creating huge turbulent drag.`;
+  } else if (resB.stalled && !resA.stalled) {
+    battleVerdict.textContent = `Wing A wins! Wing B is pushed past its stall angle (${setupB.aoa}°), causing airflow separation.`;
+  } else if (resB.df > resA.df && resA.drag < resB.drag) {
+    const extraKg = Math.round(resB.kg - resA.kg);
+    const extraDrag = Math.round(resB.drag - resA.drag);
+    battleVerdict.textContent = `Classic F1 Trade-Off: Wing B generates +${extraKg} kg more downforce for cornering, but pays a +${extraDrag} N drag penalty on the straights compared to Wing A.`;
+  } else if (resA.df >= resB.df && resA.drag <= resB.drag) {
+    battleVerdict.textContent = `Wing A dominates! It produces equal or more downforce with less drag (higher L/D efficiency).`;
+  } else {
+    battleVerdict.textContent = `Wing B dominates! It produces more downforce with less drag than Wing A.`;
+  }
+}
+
+function drawBattleWing(centerX, centerY, setup, borderColor) {
+  const p = profiles[setup.profile];
+  const chord = 200;
+  bCtx.save();
+  bCtx.translate(centerX, centerY);
+  bCtx.rotate((setup.aoa * Math.PI) / 180);
+  bCtx.scale(1, -1);
+  bCtx.beginPath();
+  bCtx.moveTo(-chord / 2, 0);
+  bCtx.bezierCurveTo(-chord / 4, p.topCurve * 0.85, chord / 6, p.topCurve * 0.7, chord / 2, 0);
+  bCtx.bezierCurveTo(chord / 6, p.bottomCurve * 0.85, -chord / 4, p.bottomCurve * 0.85, -chord / 2, 0);
+  bCtx.closePath();
+  bCtx.fillStyle = "#1e293b";
+  bCtx.fill();
+  bCtx.lineWidth = 3;
+  bCtx.strokeStyle = setup.aoa > p.stallAngle ? "#ff5252" : borderColor;
+  bCtx.stroke();
+  bCtx.restore();
+}
+
+function drawBattleScene(time) {
+  bCtx.clearRect(0, 0, battleCanvas.width, battleCanvas.height);
+
+  // Split divider line
+  bCtx.strokeStyle = "#1f2d47";
+  bCtx.lineWidth = 2;
+  bCtx.setLineDash([6, 6]);
+  bCtx.beginPath(); bCtx.moveTo(400, 0); bCtx.lineTo(400, battleCanvas.height); bCtx.stroke();
+  bCtx.setLineDash([]);
+
+  // Streamlines across both chambers
+  const speedPx = (battleSpeed / 60) * 3.5;
+  battleParticles.forEach((pt) => {
+    pt.x += speedPx;
+    if (pt.x > battleCanvas.width + 50) pt.x = -50;
+    const isLeft = pt.x < 400;
+    const activeSetup = isLeft ? setupA : setupB;
+    const cx = isLeft ? 200 : 600;
+    const p = profiles[activeSetup.profile];
+
+    bCtx.beginPath();
+    for (let s = 0; s <= 45; s += 6) {
+      const sx = pt.x - s;
+      const dx = sx - cx;
+      const dy = pt.baseY - 190;
+      const vf = Math.exp(-(dy * dy) / 9500);
+      const wake = dx > -70 ? -(activeSetup.aoa - p.zeroLiftAngle * 0.5) * 1.8 * Math.min(1, (dx + 70) / 180) * vf : 0;
+      const turb = (activeSetup.aoa > p.stallAngle && dx > 15 && vf > 0.25)
+        ? Math.sin(sx * 0.09 - time * 12 + pt.baseY) * (activeSetup.aoa - p.stallAngle + 1) * 3 * vf : 0;
+      const sy = pt.baseY + wake + turb;
+      if (s === 0) bCtx.moveTo(sx, sy); else bCtx.lineTo(sx, sy);
+    }
+    bCtx.strokeStyle = "rgba(56, 189, 248, 0.55)";
+    bCtx.lineWidth = 2;
+    bCtx.stroke();
+  });
+
+  // Labels & Wings
+  bCtx.font = "bold 13px sans-serif";
+  bCtx.fillStyle = "#00e676";
+  bCtx.fillText(`WING A (${setupA.aoa}°)`, 24, 28);
+  bCtx.fillStyle = "#38bdf8";
+  bCtx.fillText(`WING B (${setupB.aoa}°)`, 424, 28);
+
+  drawBattleWing(200, 190, setupA, "#00e676");
+  drawBattleWing(600, 190, setupB, "#38bdf8");
+}
+
 // ==================== MASTER ANIMATION LOOP ====================
 function masterLoop(timestamp) {
   const time = timestamp * 0.001;
   if (activeTab === "wing") {
     drawWingScene(time);
-  } else {
+  } else if (activeTab === "f1") {
     drawCarScene(time);
+  } else {
+    drawBattleScene(time);
   }
   requestAnimationFrame(masterLoop);
 }
 
 updatePhysicsAndUI();
 updateCarPhysicsAndUI();
+updateBattlePhysicsAndUI();
 requestAnimationFrame(masterLoop);
