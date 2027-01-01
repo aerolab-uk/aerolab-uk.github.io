@@ -15,8 +15,8 @@
     </div>
     <nav class="nav-pills">
       <button class="pill active">Wing Designer</button>
-      <button class="pill disabled" title="Coming soon">F1 & Motorsport</button>
-      <button class="pill disabled" title="Coming soon">Design Battles</button>
+      <button class="pill disabled" title="Coming in Step 4">F1 & Motorsport</button>
+      <button class="pill disabled" title="Coming in Step 5">Design Battles</button>
     </nav>
   </header>
 
@@ -24,7 +24,7 @@
     <!-- Left Panel: Controls -->
     <section class="panel controls-panel">
       <h2>Wing Controls</h2>
-      <p class="subtitle">Adjust the wing setup and airspeed to see how the airflow reacts.</p>
+      <p class="subtitle">Customise the wing shape, size, angle, and speed to test real aerodynamic trade-offs.</p>
 
       <div class="control-group">
         <label>Application Mode</label>
@@ -36,13 +36,22 @@
       </div>
 
       <div class="control-group">
+        <label for="profile-select">Airfoil Shape (Cross-Section)</label>
+        <select id="profile-select" class="dropdown">
+          <option value="symmetrical">Symmetrical (Low Drag / NACA 0012)</option>
+          <option value="cambered" selected>Standard Cambered (Balanced / NACA 2412)</option>
+          <option value="high-camber">High-Downforce Race Profile (Aggressive Curve)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
         <div class="label-row">
           <label for="aoa-slider">Wing Angle (Angle of Attack)</label>
           <span id="aoa-value" class="value-badge">6°</span>
         </div>
         <input type="range" id="aoa-slider" min="-5" max="20" value="6" step="1" />
         <div class="range-labels">
-          <span>-5° (Flat/Negative)</span>
+          <span>-5° (Negative)</span>
           <span>20° (Stall Zone)</span>
         </div>
       </div>
@@ -50,32 +59,99 @@
       <div class="control-group">
         <div class="label-row">
           <label for="speed-slider">Airflow Speed</label>
-          <span id="speed-value" class="value-badge">180 km/h</span>
+          <span id="speed-value" class="value-badge">200 km/h</span>
         </div>
-        <input type="range" id="speed-slider" min="60" max="350" value="180" step="10" />
+        <input type="range" id="speed-slider" min="60" max="350" value="200" step="10" />
         <div class="range-labels">
-          <span>60 km/h (Slow Corner)</span>
-          <span>350 km/h (F1 Top Speed)</span>
+          <span>60 km/h (Corner)</span>
+          <span>350 km/h (Straight)</span>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="label-row">
+          <label for="area-slider">Wing Surface Area</label>
+          <span id="area-value" class="value-badge">0.8 m²</span>
+        </div>
+        <input type="range" id="area-slider" min="0.4" max="2.4" value="0.8" step="0.1" />
+        <div class="range-labels">
+          <span>0.4 m² (Compact F1)</span>
+          <span>2.4 m² (Large Wing)</span>
         </div>
       </div>
 
       <div class="info-box">
         <h3>Live Engineer Note</h3>
-        <p id="engineer-note">At 6°, the inverted wing cleanly deflects air upward, creating steady downforce with low drag.</p>
+        <p id="engineer-note">Loading aerodynamic analysis...</p>
       </div>
     </section>
 
-    <!-- Right Panel: Visual Wind Tunnel -->
+    <!-- Right Panel: Visual Wind Tunnel & Telemetry -->
     <section class="panel canvas-panel">
       <div class="canvas-header">
         <span>2D Wind Tunnel Visualisation</span>
-        <span class="model-tag">Illustrative Flow Model (Not Full CFD)</span>
+        <span class="model-tag">2D Analytical Physics Model (Sea Level Air: 1.225 kg/m³)</span>
       </div>
-      <canvas id="wingCanvas" width="800" height="440"></canvas>
+
+      <canvas id="wingCanvas" width="800" height="390"></canvas>
+
       <div class="legend">
         <span><i class="dot green"></i> Lift / Downforce Vector</span>
         <span><i class="dot amber"></i> Aerodynamic Drag Vector</span>
         <span><i class="dot cyan"></i> Airflow Streamlines</span>
+      </div>
+
+      <!-- Telemetry Grid -->
+      <div class="telemetry-grid">
+        <div class="metric-card">
+          <span id="force-label" class="metric-title">Downforce Generated</span>
+          <strong id="force-val" class="metric-number green-text">0 N</strong>
+          <small id="force-equiv" class="metric-sub">≈ 0 kg pushing down</small>
+        </div>
+
+        <div class="metric-card">
+          <span class="metric-title">Aerodynamic Drag</span>
+          <strong id="drag-val" class="metric-number amber-text">0 N</strong>
+          <small id="drag-equiv" class="metric-sub">≈ 0 kg resistance</small>
+        </div>
+
+        <div class="metric-card">
+          <span class="metric-title">Aero Efficiency (L/D)</span>
+          <strong id="ld-val" class="metric-number">0.0</strong>
+          <small class="metric-sub">Force gained per 1 N drag</small>
+        </div>
+
+        <div class="metric-card">
+          <span class="metric-title">Airflow Status</span>
+          <strong id="flow-status" class="metric-number green-text">Attached</strong>
+          <small id="coeff-sub" class="metric-sub">CL: 0.00 | CD: 0.00</small>
+        </div>
+      </div>
+
+      <!-- Optional "Show the Math" Drawer -->
+      <div class="math-section">
+        <button id="toggle-math" class="math-toggle-btn">
+          <span>Show the Real Physics & Equations</span>
+          <span id="math-arrow">▼</span>
+        </button>
+
+        <div id="math-drawer" class="math-drawer hidden">
+          <div class="formula-grid">
+            <div class="formula-box">
+              <h4>1. Lift / Downforce Equation</h4>
+              <code class="equation">F = ½ × ρ × v² × C_L × A</code>
+              <p id="live-lift-math" class="live-calc"></p>
+            </div>
+            <div class="formula-box">
+              <h4>2. Aerodynamic Drag Equation</h4>
+              <code class="equation">F_D = ½ × ρ × v² × C_D × A</code>
+              <p id="live-drag-math" class="live-calc"></p>
+            </div>
+          </div>
+          <p class="model-honesty">
+            <strong>Engineering Honesty Note:</strong> AeroLab uses standard sea-level air density (ρ = 1.225 kg/m³) and thin-airfoil aerodynamic coefficients (C<sub>L</sub>, C<sub>D</sub>) with a stall approximation above 15°. Real F1 wings operate in 3D turbulent wake and ground effect, which require full Navier-Stokes CFD solvers or wind-tunnel testing to measure exactly.
+          </p>
+        </div>
       </div>
     </section>
   </main>
