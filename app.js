@@ -1,28 +1,44 @@
-// ==================== NAVIGATION TABS ====================
+// ==================== NAVIGATION TABS & HOME SCREEN ====================
+const tabHome = document.getElementById("tab-home");
 const tabWing = document.getElementById("tab-wing");
 const tabF1 = document.getElementById("tab-f1");
 const tabBattles = document.getElementById("tab-battles");
+
+const viewHome = document.getElementById("view-home");
 const viewWing = document.getElementById("view-wing");
 const viewF1 = document.getElementById("view-f1");
 const viewBattles = document.getElementById("view-battles");
 
-let activeTab = "wing";
+let activeTab = "home";
 
 function switchTab(target) {
   activeTab = target;
+  tabHome.classList.toggle("active", target === "home");
   tabWing.classList.toggle("active", target === "wing");
   tabF1.classList.toggle("active", target === "f1");
   tabBattles.classList.toggle("active", target === "battles");
+
+  viewHome.classList.toggle("hidden", target !== "home");
   viewWing.classList.toggle("hidden", target !== "wing");
   viewF1.classList.toggle("hidden", target !== "f1");
   viewBattles.classList.toggle("hidden", target !== "battles");
+
   if (target === "f1") updateCarPhysicsAndUI();
   if (target === "battles") updateBattlePhysicsAndUI();
 }
 
+tabHome.addEventListener("click", () => switchTab("home"));
 tabWing.addEventListener("click", () => switchTab("wing"));
 tabF1.addEventListener("click", () => switchTab("f1"));
 tabBattles.addEventListener("click", () => switchTab("battles"));
+
+// Home screen logo & launch buttons
+document.getElementById("brand-home").addEventListener("click", () => switchTab("home"));
+document.getElementById("hero-btn-wing").addEventListener("click", () => switchTab("wing"));
+document.getElementById("hero-btn-f1").addEventListener("click", () => switchTab("f1"));
+document.getElementById("card-btn-wing").addEventListener("click", () => switchTab("wing"));
+document.getElementById("card-btn-f1").addEventListener("click", () => switchTab("f1"));
+document.getElementById("card-btn-battles").addEventListener("click", () => switchTab("battles"));
 
 // ==================== WING DESIGNER STATE & DOM ====================
 const canvas = document.getElementById("wingCanvas");
@@ -212,14 +228,14 @@ function drawWingScene(time) {
   ctx.fillStyle = "#1e293b";
   ctx.fill();
   ctx.lineWidth = 3;
-  ctx.strokeStyle = angleOfAttack > p.stallAngle ? "#ff5252" : "#00e676";
+  ctx.strokeStyle = angleOfAttack > p.stallAngle ? "#ff5252" : "#ef4444";
   ctx.stroke();
   ctx.restore();
 
   const aero = calculateAerodynamics();
   const vLen = Math.min(150, Math.sqrt(Math.max(0, aero.liftForceN)) * 1.6);
   const dLen = Math.min(180, Math.sqrt(Math.max(0, aero.dragForceN)) * 2.5);
-  if (vLen > 10) drawVectorArrow(ctx, cx, cy, cx, mode === "f1" ? cy + vLen : cy - vLen, "#00e676", mode === "f1" ? `DOWNFORCE (${Math.round(aero.liftForceN)} N)` : `LIFT (${Math.round(aero.liftForceN)} N)`);
+  if (vLen > 10) drawVectorArrow(ctx, cx, cy, cx, mode === "f1" ? cy + vLen : cy - vLen, "#ef4444", mode === "f1" ? `DOWNFORCE (${Math.round(aero.liftForceN)} N)` : `LIFT (${Math.round(aero.liftForceN)} N)`);
   if (dLen > 10) drawVectorArrow(ctx, cx, cy, cx + dLen, cy, "#ffab40", `DRAG (${Math.round(aero.dragForceN)} N)`);
 }
 
@@ -442,7 +458,7 @@ function drawCarScene(time) {
 
   // Draw Vehicle Silhouette
   carCtx.fillStyle = "#1e293b";
-  carCtx.strokeStyle = "#00e676";
+  carCtx.strokeStyle = "#ef4444";
   carCtx.lineWidth = 2.5;
 
   if (selectedCar === "f1") {
@@ -462,7 +478,7 @@ function drawCarScene(time) {
     carCtx.save();
     carCtx.translate(548, floorY - 82);
     carCtx.rotate(drsOpen ? 0.05 : -0.45);
-    carCtx.fillStyle = drsOpen ? "#ffab40" : "#00e676";
+    carCtx.fillStyle = drsOpen ? "#ffab40" : "#ef4444";
     carCtx.fillRect(-14, -4, 28, 6);
     carCtx.restore();
   } else if (selectedCar === "gt3") {
@@ -476,7 +492,7 @@ function drawCarScene(time) {
     carCtx.lineTo(555, floorY);
     carCtx.closePath();
     carCtx.fill(); carCtx.stroke();
-    carCtx.fillStyle = "#00e676";
+    carCtx.fillStyle = "#ef4444";
     carCtx.fillRect(535, floorY - 84, 34, 6);
   } else {
     carCtx.beginPath();
@@ -674,12 +690,12 @@ function drawBattleScene(time) {
 
   // Labels & Wings
   bCtx.font = "bold 13px sans-serif";
-  bCtx.fillStyle = "#00e676";
+  bCtx.fillStyle = "#ef4444";
   bCtx.fillText(`WING A (${setupA.aoa}°)`, 24, 28);
   bCtx.fillStyle = "#38bdf8";
   bCtx.fillText(`WING B (${setupB.aoa}°)`, 424, 28);
 
-  drawBattleWing(200, 190, setupA, "#00e676");
+  drawBattleWing(200, 190, setupA, "#ef4444");
   drawBattleWing(600, 190, setupB, "#38bdf8");
 }
 
