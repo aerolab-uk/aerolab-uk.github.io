@@ -401,3 +401,47 @@ canvas {
     grid-template-columns: 1fr;
   }
 }
+
+/* Step 4 Additions: View Switching & Vehicle Aero Controls */
+.hidden {
+  display: none !important;
+}
+
+.dot.red { background-color: #ff5252; }
+.dot.blue { background-color: #3b82f6; }
+
+.drs-btn {
+  width: 100%;
+  padding: 0.65rem;
+  border-radius: 6px;
+  font-size: 0.83rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid var(--accent-green);
+  background: var(--accent-green-dim);
+  color: var(--accent-green);
+  transition: 0.2s;
+}
+
+.drs-btn.open {
+  border-color: var(--accent-amber);
+  background: rgba(255, 171, 64, 0.18);
+  color: var(--accent-amber);
+}
+
+.exp-btn {
+  width: 100%;
+  padding: 0.6rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--panel-border);
+  background: var(--bg-dark);
+  color: var(--accent-cyan);
+  transition: 0.2s;
+}
+
+.exp-btn:hover {
+  border-color: var(--accent-cyan);
+}
